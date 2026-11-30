@@ -9,6 +9,48 @@ The pipeline is built in 18 steps, from loading the data to a full evaluation an
 manifest. Each step is a Python module you can run on its own. Every output shown below is
 real output from runs on this Mac.
 
+## Project overview
+
+All numbers below come from the evaluation in Step 13: 100 answerable and 100 unanswerable
+questions, run on the M1 16 GB.
+
+### 1. Why the pipeline works: the defences
+
+A question passes through these defences in order. Each one stops some of what the previous
+one missed.
+
+| # | Defence (step) | What it does | Measured effect |
+|---|---|---|---|
+| 1 | **Hybrid retrieval + reranking** (6, 7) | Finds evidence by meaning and by keywords, then reranks it | The right passages were in the top 20 for **95%** of answerable questions |
+| 2 | **Router** (8) | Refuses questions that no document could answer, before searching | Stopped **29** unanswerable questions; lost only 1 answerable |
+| 3 | **Evidence grader + re-retrieval** (12) | Grades the evidence and searches again when it is weak | **14** answerable questions were answered only after searching again |
+| 4 | **Cited generation with an abstain option** (9) | The model may use only the passages, must cite them, and can say "not enough evidence" | Refused **63** unanswerable questions |
+| 5 | **Verification gate** (10) | Splits the draft into claims and checks each claim against its cited passages | Blocked **6** more unanswerable questions |
+| 6 | **Abstention policy** (11) | Answers only when every check passes | Final decision |
+
+**Result on unanswerable questions:** 29 + 63 + 6 = **98 of 100 refused**, so only **2**
+hallucinations (rate 0.02). Every answer that got through was fully supported by its cited
+passages (faithfulness 1.0).
+
+### 2. The limitation of each defence, and its solution
+
+| Defence | Limitation (measured) | Cause | Solution | How to prove it on this Mac |
+|---|---|---|---|---|
+| Retrieval | About **64 s** per retrieval, and up to 4 retrievals per question (258 s) | 0.6B reranker scoring 150 candidates on the M1; the 4B reranker does not fit next to the generator | Qwen3-Reranker-4B with batched scoring on a GPU server | Rerank the same questions with 0.6B vs 4B, with only the reranker loaded, and compare recall |
+| Contextual chunks (4) | **33 h** for 21,259 chunks | Ollama on the Mac answers one request at a time | A GPU server that handles many requests at once | Speed only, so no proof needed |
+| Verification gate | Blocked **48 answerable** questions, although 72% of drafts were correct, so coverage is only **0.44** | The 8B judge scores only 0 or 1 (AUROC 0.569) and is the generator itself | A bigger, separate judge model | Run the HaluBench test with `qwen3:4b`, `8b` and `14b` (14b fits when loaded alone) and check whether AUROC rises with size |
+| Generator | Refused **7** answerable questions wrongly | 8B model | A bigger generator (14B-32B) | Answer a small set with `qwen3:8b` vs `14b` |
+| Scale (15) | Only up to **1M** vectors measured | 10M vectors need about 41 GB of memory | A machine with 128 GB of memory | Search time from 100k to 1M already measured: 9.4 -> 13.2 ms |
+
+### 3. Conclusion
+
+- **The hallucination wall works on a laptop:** 98 of 100 unanswerable questions were refused.
+- **The weak point is coverage, not safety:** the small judge blocks too many correct answers.
+- **Every limitation comes from model size or speed, not from the design.** The same design
+  is expected to run on bigger hardware with bigger models.
+- **The tests in the last column decide how strongly this can be claimed.** They have not been
+  run yet, so scaling to production is expected, not proven.
+
 ## Table of Contents
 
 - [The idea: near-zero, not zero](#the-idea-near-zero-not-zero)
