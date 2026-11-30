@@ -146,7 +146,7 @@ Main settings live in `common/config.py`:
 ## Project structure
 
 ```
-my-rag/
+abstain-rag/
 ├── common/          # Step 0: config, seeding, device probes, LLM client, tracing
 │   ├── config.py        run configuration (all settings above)
 │   ├── seed.py          set_determinism: seeds Python, NumPy, PyTorch (CPU + MPS)
@@ -205,12 +205,12 @@ Folders created at run time (ignored by git):
 You need two terminals:
 
 - **Terminal 1:** the Ollama server (keeps running)
-- **Terminal 2:** the project folder `~/my-rag` with the virtual environment activated
+- **Terminal 2:** the project folder `~/abstain-rag` with the virtual environment activated
 
 ### 1. Python environment (Terminal 2)
 
 ```bash
-cd ~/my-rag
+cd ~/abstain-rag
 python3.12 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
@@ -243,7 +243,7 @@ To run it in the background with a log file instead:
 ```bash
 (LLAMA_ARG_CACHE_RAM=0 OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_NUM_PARALLEL=1 \
   nohup /Applications/Ollama.app/Contents/Resources/ollama serve \
-  > ~/my-rag/outputs/ollama_server.log 2>&1 &)
+  > ~/abstain-rag/outputs/ollama_server.log 2>&1 &)
 ```
 
 Check it is up: `curl -s localhost:11434/api/version` prints a version number.
@@ -259,7 +259,7 @@ Later runs read from these caches.
 
 ### 4. `.env` (optional, for tracing)
 
-Create `~/my-rag/.env` only if you use Langfuse (see
+Create `~/abstain-rag/.env` only if you use Langfuse (see
 [Tracing with Langfuse](#tracing-with-langfuse-optional)):
 
 ```
@@ -283,7 +283,7 @@ caffeinate -i python -m evaluation.evaluate
 
 ## Running the pipeline
 
-All commands run in **Terminal 2**, from `~/my-rag`, with the venv active. Each step reads
+All commands run in **Terminal 2**, from `~/abstain-rag`, with the venv active. Each step reads
 what earlier steps saved to disk, so steps can be run one at a time and re-run safely.
 Expensive results (contextualized chunks, indexes, evaluation results) are cached, so a
 re-run skips work already done.
@@ -1412,7 +1412,7 @@ docker compose up -d
 ```
 
 Open http://localhost:3000, create a user, an organization and a project, then create API
-keys and put them in `~/my-rag/.env` (see [Setup](#4-env-optional-for-tracing)).
+keys and put them in `~/abstain-rag/.env` (see [Setup](#4-env-optional-for-tracing)).
 
 The base URL is pinned to `http://localhost:3000` in `common/config.py`
 (`LANGFUSE_BASE_URL`), so traces never leave the machine.
